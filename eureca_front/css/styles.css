@@ -1,0 +1,39 @@
+/* Correção para permitir a rolagem da página (Scroll) */
+.hero-bg-custom {
+  position: relative !important;
+}
+
+.hero-bg-custom::before {
+  content: '' !important;
+  position: fixed !important; /* 'fixed' mantém o fundo fixo sem travar a rolagem da página */
+  top: 0 !important;
+  left: 0 !important;
+  width: 100vw !important;
+  height: 100vh !important;
+  background-image: url('../assets/hero-bg.jpeg') !important;
+  background-size: cover !important;
+  background-position: center center !important;
+  background-repeat: no-repeat !important;
+  filter: blur(1.9px) !important;
+  transform: scale(1.05) !important;
+  z-index: -1 !important; /* Garante que o fundo fique atrás de todo o conteúdo */
+}
+
+/* Custom Scrollbar */
+::-webkit-scrollbar {
+  width: 8px;
+  height: 8px;
+}
+
+::-webkit-scrollbar-track {
+  background: #0f172a;
+}
+
+::-webkit-scrollbar-thumb {
+  background: #334155;
+  border-radius: 4px;
+}
+
+::-webkit-scrollbar-thumb:hover {
+  background: #475569;
+}
