@@ -6,6 +6,22 @@ const CIDADES_POR_UF = {
 
 // Base de Dados Simulada de Hospitais
 const HOSPITAIS_DATA = [
+  // Adicionar dentro do array de hospitais (exemplo para São Paulo / SP):
+{
+    id: "fluxo-vital",
+    nome: "Hospital Fluxo Vital (Maquete IoT)",
+    tipo: "Hospital Geral",
+    uf: "SP",
+    cidade: "São Paulo",
+    endereco: "Av. Tecnológica, 1000 - Maquete Central",
+    lat: -23.550520,
+    lng: -46.633308,
+    pessoasAguardando: 0,
+    tempoEsperaMin: 0,
+    capacidade: "Normal",
+    manchester: { red: 0, yellow: 0, green: 0 },
+    chartData: [2, 4, 3, 5, 8, 12, 10, 7, 5, 4, 3, 2]
+},
   {
     id: 1,
     nome: "UPA 24h - Parque das Nações",

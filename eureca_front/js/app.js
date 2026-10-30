@@ -15,8 +15,8 @@ const app = {
     // Tenta carregar geolocalização ao iniciar
     this.getLocation();
 
-    // Inicia o serviço que simula atualização WebSocket em tempo real
-    this.startRealtimeSimulation();
+    // Inicia a escuta do WebSocket para os dados do ESP32/Maquete
+    this.conectarWebSocket();
 
     // Primeiras renderizações
     this.renderHospitais();
@@ -183,7 +183,6 @@ const app = {
       const status = utils.getStatusEspera(h.tempoEsperaMin);
       const card = document.createElement("div");
 
-      // Card aumentado com fundo Preto (bg-black/90) e padding de p-7/p-8
       card.className =
         "bg-black/90 border border-slate-800 hover:border-teal-500/50 rounded-2xl p-7 sm:p-8 shadow-2xl hover:shadow-teal-500/10 transition-all duration-300 cursor-pointer flex flex-col justify-between group";
       card.onclick = () => this.openModal(h.id);
@@ -259,11 +258,9 @@ const app = {
     const h = this.hospitais.find((item) => item.id === id);
     if (!h) return;
 
-    const status = utils.getStatusEspera(h.tempoEsperaMin);
-
     document.getElementById("modal-nome").innerText = h.nome;
     document.getElementById("modal-tipo").innerText = h.tipo;
-    document.getElementById("modal-cidade").innerText = `${h.cidade} - ${h.uf}`;
+    document.getElementById("modal-cidade").innerText = `${h.cidade} / ${h.uf}`;
     document.getElementById("modal-endereco").innerText = h.endereco;
 
     document.getElementById("modal-tempo").innerText = utils.formatarTempo(
@@ -273,35 +270,36 @@ const app = {
       `${h.pessoasAguardando} pessoas`;
 
     // Capacidade %
-    const percCapacidade = Math.round(
-      (h.pessoasAguardando / h.capacidadeMax) * 100,
-    );
+    const maxCap = h.capacidadeMax || 60;
+    const percCapacidade = Math.round((h.pessoasAguardando / maxCap) * 100);
     document.getElementById("modal-capacidade").innerText =
       `${percCapacidade}%`;
 
-    // Triagem
+    // Triagem (Manchester)
+    const triagem = h.triagem || { vermelho: 0, amarelo: 0, verde: 0 };
     const totalTriagem =
-      h.triagem.vermelho + h.triagem.amarelo + h.triagem.verde || 1;
+      triagem.vermelho + triagem.amarelo + triagem.verde || 1;
 
     document.getElementById("modal-manchester-red").innerText =
-      `${h.triagem.vermelho} pessoas`;
+      `${triagem.vermelho} pessoas`;
     document.getElementById("bar-manchester-red").style.width =
-      `${(h.triagem.vermelho / totalTriagem) * 100}%`;
+      `${(triagem.vermelho / totalTriagem) * 100}%`;
 
     document.getElementById("modal-manchester-yellow").innerText =
-      `${h.triagem.amarelo} pessoas`;
+      `${triagem.amarelo} pessoas`;
     document.getElementById("bar-manchester-yellow").style.width =
-      `${(h.triagem.amarelo / totalTriagem) * 100}%`;
+      `${(triagem.amarelo / totalTriagem) * 100}%`;
 
     document.getElementById("modal-manchester-green").innerText =
-      `${h.triagem.verde} pessoas`;
+      `${triagem.verde} pessoas`;
     document.getElementById("bar-manchester-green").style.width =
-      `${(h.triagem.verde / totalTriagem) * 100}%`;
+      `${(triagem.verde / totalTriagem) * 100}%`;
 
     document.getElementById("modal-details").classList.remove("hidden");
 
     // Renderiza o Gráfico de Pico
-    this.renderChart(h.historicoPico);
+    const chartDados = h.historicoPico || h.chartData || [0, 0, 0, 0, 0, 0, 0];
+    this.renderChart(chartDados);
   },
 
   /**
@@ -359,37 +357,53 @@ const app = {
   },
 
   /**
-   * Simulação em Tempo Real (Simula eventos de entrada/saída de dados no WebSocket)
+   * Conecta ao Servidor WebSocket para receber dados do ESP32 / Maquete
    */
-  startRealtimeSimulation() {
-    setInterval(() => {
-      // código da simulação...
-    }, 4000);
-  }, // <--- Verifique se esta chave e vírgula estão presentes!
-
   conectarWebSocket() {
     const socket = io("http://localhost:3000");
 
     socket.on("connect", () => {
-      console.log("Conectado ao servidor da maquete!");
+      console.log("Conectado ao servidor da maquete via WebSocket!");
     });
 
     socket.on("atualizacao-maquete", (dados) => {
+      console.log("Dados recebidos da maquete:", dados);
       this.receberDadosMaquete(dados);
     });
   },
 
+  /**
+   * Atualiza os dados do Hospital Fluxo Vital em tempo real na interface
+   */
   receberDadosMaquete(dados) {
     const hospital = this.hospitais.find((h) => h.id === dados.hospital_id);
 
     if (hospital) {
       hospital.pessoasAguardando = dados.pessoasAguardando;
       hospital.tempoEsperaMin = dados.tempoEsperaMin;
+
+      // Se o modal estiver aberto para este hospital, atualiza os textos de dentro do modal também
+      const modalNome = document.getElementById("modal-nome");
+      if (
+        !document
+          .getElementById("modal-details")
+          .classList.contains("hidden") &&
+        modalNome.innerText === hospital.nome
+      ) {
+        document.getElementById("modal-pessoas").innerText =
+          `${dados.pessoasAguardando} pessoas`;
+        document.getElementById("modal-tempo").innerText = utils.formatarTempo(
+          dados.tempoEsperaMin,
+        );
+      }
+
+      // Re-renderiza os cards na tela
       this.renderHospitais();
     }
   },
-}; // <--- Fecha o objeto 'app'
+};
 
+// Inicialização da Aplicação ao carregar o DOM
 document.addEventListener("DOMContentLoaded", () => {
   app.init();
 });
