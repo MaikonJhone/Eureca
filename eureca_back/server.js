@@ -68,7 +68,7 @@ app.post("/api/maquete", (req, res) => {
   }
 });
 
-// Inicializando o servidor HTTP (utilizando a variável 'server' do http.createServer)
+// Inicializando o servidor HTTP
 const PORT = process.env.PORT || 3000;
 server.listen(PORT, () => {
   console.log(
